@@ -1,0 +1,188 @@
+@extends('layouts.project_engineer.master.master',['layout'=>'diary'])
+@section('title', 'NEO Edit Daily Diary Entry')
+@section('content')
+<div class="content-header">
+   <div class="d-flex align-items-center">
+      <div class="me-auto">
+         <h3 class="page-title">Create Daily Diary Entry</h3>
+      </div>
+      <div class="float-end">
+          <a href="{{ route('project.engineer.diary.list') }}" class="btn btn-primary text-uppercase"><i class="fa-solid fa-arrow-left"></i>Back</a>
+      </div>
+   </div>
+</div>
+<section class="content diary">
+   <div class="row mb-3">
+      <div class="col-md-2">
+         <label>Daily Diary Date</label>
+         <input type="text" class="form-control" name="dairy_date" readonly value="{{ date('d-m-Y',strtotime($date)) }}">
+      </div>
+      <div class="col-md-2">
+         <label>Day</label>
+         <input type="text"  class="form-control" name="dairy_date" readonly value="{{ $day }}">
+      </div>
+      <div class="col-md-2">
+         <label>Prepared By</label>
+         <input type="text"  class="form-control" name="dairy_date" readonly value="{{ $user->name }}">
+      </div>
+  </div>
+   <div class="row">
+      <div class="col-xl-12 col-12">
+         <div class="row align-items-start">
+            <div class="col-12">
+               <div class="box">
+                     <div class="box-body d-block px-0">
+                        <div class="row">
+                           <section class="dailydiaryentry-labour-section mt-4">
+                                 <div class="title-labour-entry-page">
+                                    <h2 class="text-uppercase text-center">Labour - NEO</h2>
+                                 </div>
+                                 <form action="{{route('project.engineer.diary.labour.update',[$date,$user_id,$type,$uid])}}" method="post" name="labour_diary_add" id="labour_diary_add" class="needs-validation" novalidate >
+                                    @csrf
+                                    <div class="tableform-maincontainer">
+                                       <div class="tableform_block mt-1 table-responsive">
+                                          <table class="table" id="labour_table">
+                                             <thead class="table-light text-uppercase text-color">
+                                             <tr>
+                                                <th>Employee</th>
+                                                <th>Start</th>
+                                                <th>Break</th>
+                                                <th>Finish</th>
+                                                <th>Total Hours</th>
+                                                <th>Code</th>
+                                                <th>Hours Per Code</th>
+                                                <th></th>
+                                                <th colspan="2">Travel</th>
+                                             </tr>
+                                             </thead>
+                                             <tbody>  
+                                                @if($diarylabours)
+                                                   @foreach ($diarylabours as $index => $diarylabour)
+                                                      <tr class="main-row" data-row-id="{{$index+1}}">
+                                                         <td>
+                                                            <select name="labour[name][]" class="form-select employee_name select2" required>
+                                                               <option value="">SELECT</option>
+                                                               @if($employees)
+                                                                  @foreach ($employees as $employee)
+                                                                  <option value="{{ $employee->id }}" @if($diarylabour->employee_id == $employee->id) selected @endif>{{ $employee->name }}</option>
+                                                                  @endforeach
+                                                               @endif
+                                                            </select>
+                                                         </td>
+                                                         <td>
+                                                            <input type="text" name="labour[start_time][]" required value="{{ $diarylabour->start_time }}" class="form-control start_time " placeholder="---" />
+                                                         </td>
+                                                         <td><input type="text" name="labour[break_time][]" value="{{ isset($diarylabour->break_time) && $diarylabour->break_time ? number_format($diarylabour->break_time, 1) : 0.5 }}" required onkeypress="return event.charCode >= 8 && event.charCode <= 57" class="form-control break_time" placeholder="---"></td>
+                                                         <td><input type="text" name="labour[finish][]"  required value="{{ $diarylabour->finish }}" class="form-control finish_time " placeholder="---" /></td>
+                                                         <td><input type="text" readonly name="labour[hour][]" value="{{ $diarylabour->hour }}" required oninput="if (parseFloat(this.value) > 99.99 || this.value ==0) this.value = '';" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode === 46 || (event.charCode === 45 && this.value.length === 0) || (this.value.indexOf('.') !== -1 && (this.value.length - this.value.indexOf('.')) <= 3 && (this.value.indexOf('.') <= 2)) && this.value.length < 6" maxlength="5" class="form-control total_time" placeholder="---"></td>
+                                                         @if($diarylabour->hourcode)
+                                                            <td class="code_style">
+                                                                  @php $firstCode = $diarylabour->hourcode->first(); @endphp
+                                                                  <select name="labour[code][{{$index}}][]" class="form-select select2" required>
+                                                                     <option value="">SELECT</option>
+                                                                     @foreach ($labourLeaveCode as $LCode)
+                                                                        <option value="{{ $LCode['id'] }}" @if ($firstCode->code_id == $LCode['id']) selected @endif>
+                                                                              {{ $LCode['code'] }}
+                                                                        </option>
+                                                                     @endforeach
+                                                                  </select>
+                                                            </td>
+                                                            <td class="code_style">
+                                                                  <input type="text" name="labour[code_hour][{{$index}}][1][]" required value="{{ $firstCode->hour }}" class="form-control hours_per_code" placeholder="Type">
+                                                            </td>
+                                                            <td class="code_style">
+                                                                  <i class="fa-solid fa-circle-plus editCodeHoursBtn" style="color:green"></i>
+                                                                  <div class="error"></div>
+                                                            </td>
+                                                         @endif
+                                                         <td>
+                                                            <div class="form-check">
+                                                               <input type="checkbox" name="labour[travel][]" @if($diarylabour->travel == 1) checked @endif value="1" class="form-check-input" id="labour_travel_{{$index}}_0" data-group="{{$index}}">
+                                                               <label class="form-check-label" for="labour_travel_{{$index}}_0">Company</label>
+                                                            </div>
+                                                            <div class="form-check">
+                                                               <input type="checkbox" name="labour[travel][]" @if($diarylabour->travel == 2) checked @endif value="2" class="form-check-input" id="labour_travel_{{$index}}_1" data-group="{{$index}}">
+                                                               <label class="form-check-label" for="labour_travel_{{$index}}_1">Private</label>
+                                                            </div>
+                                                         </td>
+                                                         <td>
+                                                            <i class="fa-solid fa-message"></i>
+                                                            {{-- <i class="fa-sharp fa-solid fa-pen-to-square"></i> --}}
+                                                            <i class="fa-regular fa-square-check"></i>
+                                                         </td>
+                                                         @if($index !== 0)
+                                                            <td>
+                                                               <i class="fa fa-trash-alt"></i>
+                                                            </td>
+                                                         @endif
+                                                      </tr>
+                                                      @if($diarylabour->hourcode->count() > 1)
+                                                         @php $i = $loop->index; @endphp
+                                                         @foreach ($diarylabour->hourcode->skip(1) as $item)
+                                                            <tr class="extra-code-row" data-row-id="{{ $index + 1 }}">
+                                                                  <td colspan="5"></td>
+                                                                  <td class="code_style">
+                                                                     <select name="labour[code][{{$index}}][]" class="form-select select2" required>
+                                                                        <option value="">SELECT</option>
+                                                                        @foreach ($labourLeaveCode as $LCode)
+                                                                              <option value="{{ $LCode['id'] }}" @if ($item->code_id == $LCode['id']) selected @endif>
+                                                                                 {{ $LCode['code'] }}
+                                                                              </option>
+                                                                        @endforeach
+                                                                     </select>
+                                                                  </td>
+                                                                  <td class="code_style">
+                                                                     <input type="text" name="labour[code_hour][{{$index}}][1][]" required value="{{ $item->hour }}" class="form-control hours_per_code" placeholder="Type">
+                                                                  </td>
+                                                                  <td class="code_style">
+                                                                     <i class="fa-solid fa-circle-minus remove-extra-row-btn remove-btn" style="color:red"></i>
+                                                                  </td>
+                                                            </tr>
+                                                         @endforeach
+                                                      @endif
+                                                   @endforeach
+                                                @endif
+                                             </tbody>
+                                          </table>
+                                       </div>
+                                       {{-- <button type="button" id="addRow">Add More</button> --}}
+                                       <a href="javascript:void(0)" id="editRow"><i class="fa-solid fa-circle-plus add-row-t add_more_code" style="color:green"></i></a>
+                                       {{-- <a href="javascript:void(0)" class="next_row_btn"><i class="fa-solid fa-circle-plus add-row-t"></i></a> --}}
+                                    </div>
+                                    <div class="block2-btn-labourcolumns mt-4">
+                                       <div class="fields_col">
+                                          <textarea class="form-control" name="notes" id="notes" rows="3" placeholder="DAY NOTES">{{isset($diarylabour->notes) && $diarylabour->notes ? $diarylabour->notes : ''}}</textarea>
+                                       </div>
+                                       <div class="fields_buttons">
+                                          <input type="submit" name="save_draft" id="save_draft" class="text-uppercase savedraft_btn" value="Save Draft">
+                                          <input type="submit" name="submit" id="submit" class="text-uppercase submit-btn" value="submit all neo labour">
+                                       </div>
+                                    </div>
+                                 </form>
+                           </section>
+                        </div>
+                        <div class="row mt-3">
+                           <div class="form-group d-flex align-items-center justify-content-center">
+                              <a class="btn btn-primary" href="{{ route('project.engineer.diary.list') }}">Back</a>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+   </div>
+   <script>
+      let labourLeaveCode = @json($labourLeaveCode);
+      let employees = @json($employees);
+   </script>
+</section>
+
+@endsection
+
+@section('flash')
+
+@include('project_engineer.flash_message.message')
+
+@endsection

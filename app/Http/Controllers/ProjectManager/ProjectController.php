@@ -1,0 +1,1602 @@
+<?php
+
+namespace App\Http\Controllers\ProjectManager;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use App\Models\{User,Clients,Projects,Settings,GstRates,ProjectCodeCategories,ProjectPricingSchedules,ProjectAssignCodes,ProjectMaterials,ProjectPlants,ProjectLabours,Supplier,SupplierCategories,Assets,AssetDocuments,PlantTypes,PlantCapacities,Units,UserEmploymentTypes,LabourPositions,UserTimeSheets,ProjectRegions,DiaryProductCategories};
+use App\Http\Traits\{ClientTrait, UserTrait, SettingTrait,ProjectTrait,ProjectConfigurationTrait};
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\PricingSchedule;
+use Carbon\Carbon;
+
+class ProjectController extends Controller
+{
+    use ClientTrait,UserTrait,SettingTrait,ProjectTrait,ProjectConfigurationTrait;
+    public function configuration(){
+        $setting        = $this->getSetting('project',1);
+        $asset_types    = PlantTypes::all();
+        return view('project_manager.configuration.project.index',compact('setting','asset_types'));
+    }
+    public function index(){
+        return view('project_manager.project.index');
+    }
+
+    public function getProjectNumberGenerate(Request $request){
+        return ProjectNumberGenerate($request);
+    }
+    public function ProjectDatatable(Request $request){
+        $columns        =   array(
+            0 =>'id',
+            1 =>'project_name',
+            2 =>'project_manager',
+            3 =>'project_region',
+            4 =>'project_code',
+            5 =>'client_name',
+            6 =>'area_manager',
+            7 =>'project_engineer',
+            8 =>'supervisor',
+            9 =>'contract_admin',
+            10 =>'commencement_date',
+            11 =>'status',
+            12 =>'action',
+        );
+        $totalData      = Projects::count();
+        $totalFiltered  = $totalData;
+
+        $limit            = $request->input('length');
+        $start            = $request->input('start');
+        $order            = $columns[$request->input('order.0.column')];
+
+        $dir              = $request->input('order.0.dir');
+        $projects         = Projects::with('client','manager');
+        if(!empty($request->input('columns.1.search.value'))){
+            $search        =   $request->input('columns.1.search.value');
+            $projects      =   $projects->where('name', 'LIKE', '%'.$search.'%');
+        }
+        if(!empty($request->input('columns.2.search.value'))){
+            $search        =   $request->input('columns.2.search.value');
+            $projects      =   $projects->where('code_name', 'LIKE', '%'.$search.'%');
+        }
+        if(!empty($request->input('columns.3.search.value'))){
+            $search        =   $request->input('columns.3.search.value');
+            $projects      =   $projects->where('assign_margin', 'LIKE', '%'.$search.'%');
+        }
+
+
+        $totalFiltered          = $projects->count();
+
+        $projects               = $projects ->offset($start)
+        ->limit($limit)
+        ->orderBy($order,$dir)
+        ->get();
+
+        $data = array();
+        if(!empty($projects))
+        {
+            $i =0;
+            foreach ($projects as $row)
+            {
+                $i++;
+                $edit                         =   route('project.manager.project.edit',$row->id);
+                $delete                       =   route('project.manager.project.delete',$row->id);
+                $editbtn                      =   "<a href='{$edit}' data-toggle='tooltip' data-placement='top' title='Edit Project'> <i class='fa fa-pencil'></i></a>";
+                $delbtn                       =   "<a href='javascript:void(0)' class='delete_project' data-action='{$delete}' data-toggle='tooltip' data-placement='top' title='Delete Project'> <i class='fa fa-trash'></i></a>";
+                //$action                       =   $editbtn.''.$delbtn;
+                $my_project_register_route    = route('project.manager.my.project.register',$row->id);
+                $action                       = ' <div class="dropdown"><button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false"> Action </button> <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1"> <li><a class="dropdown-item" href="'.$edit.'"><i class="fa fa-pencil"></i> Project Edit</a></li><li><a class="dropdown-item" href="'.$my_project_register_route.'"><i class="fa-solid fa-network-wired"></i> My Project Register</a></li> </ul> </div>';
+                $token                        =   csrf_field();
+
+                if($row->project_region == 1){
+                    $project_region = 'Metro & Hills';
+                }elseif($row->project_region == 2){
+                    $project_region = 'North';
+                }elseif($row->project_region == 3){
+                    $project_region = 'South';
+                }elseif($row->project_region == 3){
+                    $project_region = 'Regional';
+                }
+
+
+                $status = 'Active';
+                if($row->status == 2) {
+                    $status = 'Pending';
+                } elseif($row->status == 3){
+                    $status = 'Archive';
+                } elseif($row->status == 4){
+                    $status = 'Defects Period';
+                } elseif($row->status == 5){
+                    $status = 'Complete';
+                }
+
+                $nestedData['id']                   =   $i;
+                $nestedData['project_name']         =   $row->project_name ?? '';
+                $nestedData['project_manager']      =   getUserName($row->project_manager) ?? '';
+                $nestedData['project_region']       =   $project_region ?? '';
+                $nestedData['project_code']         =   $row->project_number;
+                $nestedData['client_name']          =   $row->client->client_name ?? '';
+                $nestedData['area_manager']         =   getUserName($row->project_manager) ?? '';
+                $nestedData['project_engineer']     =   getUserName($row->project_engineer) ?? '';
+                $nestedData['supervisor']           =   getUserName($row->supervisor) ?? '';
+                $nestedData['contract_admin']       =   getUserName($row->contract_admin) ?? '';
+                $nestedData['commencement_date']    =   date('d-m-Y',strtotime($row->commencement_date)) ?? '';
+                $nestedData['status']               =   $status;
+                $nestedData['action']               =   $action;
+                $data[]                             =   $nestedData;
+                // $nestedData['id']                   =   $i;
+                // $nestedData['project_region']         = $project_region ?? '';
+                // $nestedData['project_code']         =   $row->project_number ?? '';
+                // $nestedData['project_name']         =   $row->project_name ?? '';
+                // $nestedData['client_name']          =   $row->client->client_name ?? '';
+                // $nestedData['date_commerced']      =   $row->commencement_date ?? '';
+                // $nestedData['project_manager']      =   getUserName($row->project_manager) ?? '';
+                // $nestedData['project_engineer']     =   getUserName($row->project_engineer) ?? '';
+                // $nestedData['contract_admin']       =   getUserName($row->contract_admin) ?? '';
+                // $nestedData['supervisor']           =   getUserName($row->supervisor) ?? '';
+                // $nestedData['status']               =   $status;
+                // $nestedData['action']               =   $action;
+                // $data[]                             =   $nestedData;
+            }
+        }
+
+        $json_data = array(
+                        "draw"            => intval($request->input('draw')),
+                        "recordsTotal"    => intval($totalData),
+                        "recordsFiltered" => intval($totalFiltered),
+                        "data"            => $data
+                    );
+        return json_encode($json_data,true);
+    }
+    public function create(){
+
+        $project            = Projects::with('pricing_schedules','assign_codes','materials')->where('step', '!=' , 13)->first();
+        $clients            = Clients::all();
+        $project_managers   = $this->getAreaManager(4);
+        $construction_managers   = $this->getAreaManager(8);
+        $project_engineers  = $this->getProjectEngineer(9);
+        $contract_admins    = $this->getContractAdmin(13);
+        $supervisors        = $this->getuserByRole(5);
+        $contract_type      = $this->getContractTypes();
+        $payment_terms      = $this->getPaymentTerms();
+        $gst_rate           = GstRates::first();
+        $assign_codes       = ProjectCodeCategories::all();
+        $step_mode          = 'add';
+        $suppliers          = SupplierCategories::get()->map->only('name', 'id');
+        $asset_types        = PlantTypes::all();
+        $assets             = Assets::all();
+        $labour_list        = $this->getuserByRole(6);
+        $plant_units        = Units::where('type',2)->get();
+        $material_units     = Units::where('type',1)->get();
+        $employment_types   = UserEmploymentTypes::all();
+        $labour_positions   = LabourPositions::all();
+        $project_regions    = ProjectRegions::all();
+        $product_categories =DiaryProductCategories::all();
+
+        return view('project_manager.project.create',compact(
+                'project','clients','project_managers','project_engineers',
+                'supervisors','contract_type','suppliers',
+                'payment_terms','gst_rate','assign_codes','step_mode','asset_types',
+                'assets','labour_list','contract_admins','plant_units','material_units',
+                'employment_types','labour_positions','project_regions','product_categories','construction_managers'
+
+            ));
+    }
+
+    public function edit(Request $request,$id){
+        $project                = Projects::with('pricing_schedules','assign_codes','materials')->find($id);
+        if($project){
+            $clients            = Clients::all();
+            $project_managers   = $this->getAreaManager(4);
+            $construction_managers   = $this->getAreaManager(8);
+            $project_engineers  = $this->getProjectEngineer(9);
+            $contract_admins    = $this->getContractAdmin(13);
+
+            $supervisors        = $this->getuserByRole(5);
+            $contract_type      = $this->getContractTypes();
+            $payment_terms      = $this->getPaymentTerms();
+            $gst_rate           = GstRates::first();
+            $assign_codes       = ProjectCodeCategories::all();
+            $step_mode          = 'edit';
+            $suppliers          = SupplierCategories::get()->map->only('name', 'id');
+            $asset_types        = PlantTypes::all();
+            $assets             = Assets::all();
+            $labour_list        = $this->getuserByRole(6);
+            $plant_units        = Units::where('type',2)->get();
+            $material_units     = Units::where('type',1)->get();
+            $employment_types   = UserEmploymentTypes::all();
+            $labour_positions   = LabourPositions::all();
+            $project_regions    = ProjectRegions::all();
+            $product_categories =DiaryProductCategories::all();
+
+            return view('project_manager.project.create',compact(
+                'project','clients','project_managers','project_engineers',
+                'supervisors','contract_type','suppliers',
+                'payment_terms','gst_rate','assign_codes','step_mode','asset_types',
+                'assets','labour_list','contract_admins','plant_units','material_units',
+                'employment_types','labour_positions','project_regions','product_categories','construction_managers'
+            ));
+        }else{
+            abort(404, "Project not found");
+        }
+
+    }
+
+    public function getClient(Request $request){
+        if($request->client_id){
+            $client     = $this->getClientById($request->client_id);
+            if($client){
+                $response   = ['success'=>true,'message'=>'Client get successfully','client'=>$client];
+            }else{
+                $response   = ['success'=>false,'message'=>'Oops Something went wrong','client'=>''];
+            }
+        }else{
+            $response       = ['success'=>false,'message'=>'Oops Something went wrong','client'=>''];
+        }
+       return $response;
+    }
+
+    public function store(Request $request){
+
+            
+        if(isset($request->step)){
+            switch ($request->step) {
+                case 1:
+                    $response = $this->SaveProject($request);
+                break;
+                case 2:
+                    $response = $this->SaveClient($request);
+                break;
+                case 3:
+                    $response = $this->SaveProjectManager($request);
+                break;
+                case 4:
+                    $response = $this->SaveContractDetail($request);
+                break;
+                case 5:
+                    $response = $this->SaveScheduleOfRates($request);
+                break;
+                case 6:
+                    $response = $this->SaveBankGuarantee($request);
+                break;
+                case 7:
+                    $response = $this->SaveCashRetentions($request);
+                break;
+                case 8:
+                    $response = $this->SavePricingSchedule($request);
+                break;
+                case 9:
+                    $response = $this->SaveAssignCodes($request);
+                break;
+                case 10:
+                    $response = $this->UpdatePricingSchedule($request);
+                break;
+                case 11:
+                    $response = $this->MoveMaterialStep($request);
+                break;
+                case 12:
+                    $response = $this->MovePlantStep($request);
+                break;
+                case 13:
+                  
+                    $response = $this->FinalStep($request);
+                    
+                break;
+            }
+        }
+        return response()->json($response,200);
+    }
+
+
+
+    public function delete(Request $request,$id){
+        $project = Projects::find($id);
+        if($project){
+            $project->delete();
+            $response = ['success'=>true,'message'=>'Project deleted successfully.'];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong. Please try again after refresh page.'];
+        }
+        return $response;
+    }
+
+    public function SaveProject($request){
+
+        $this->validate($request, [
+            'project_name' =>'required',
+            'region'       =>'required|exists:project_regions,id',
+            'project_number' => 'required|string',
+            // 'project_description' => 'required',
+            // 'project_address'=>'required',
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $data = [
+                        'project_name'          =>$request->project_name,
+                        'project_region'        =>$request->region,
+                        'project_number'        =>$request->project_number,
+                        'project_description'   =>$request->project_description ?? '',
+                        'project_address'       =>$request->project_address ?? '',
+                        'project_notes'         =>$request->project_notes ?? '',
+                    ];
+
+            $project = Projects::find($request->project_id);
+            $project->update($data);
+        }else{
+            $data = [
+                        'project_name'          =>$request->project_name,
+                        'project_region'        =>$request->region,
+                        'project_number'        =>$request->project_number,
+                        'project_description'   =>$request->project_description ?? '',
+                        'project_address'       =>$request->project_address ?? '',
+                        'project_notes'         =>$request->project_notes ?? '',
+                        'step'                  =>$request->step ?? '',
+                    ];
+
+            $project = Projects::create($data);
+        }
+        $response = ['success'=>true,'message'=>'Project setup successfully.','project'=>$project];
+        return $response;
+    }
+    public function SaveClient($request){
+        $this->validate($request, [
+            'client_id' =>'required|exists:clients,id',
+            'client_representative' => 'required|string',
+            'client_rep_email' => 'required|email',
+            'invoices_sent_to' => 'required|string',
+            'superintendent'    => 'required|string',
+            'superintendent_rep'=>'required|string',
+            'client_phone_number'=>'required|string',
+            'client_address'=>'required|string',
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+            $data    =  [
+                            'client_id'             =>$request->client_id,
+                            'client_representative' =>$request->client_representative,
+                            'client_rep_email'      =>$request->client_rep_email,
+                            'invoices_sent_to'      =>$request->invoices_sent_to,
+                            'superintendent'        =>  $request->superintendent,
+                            'step'                  =>($project->client_id ? $project->step : $request->step),
+                            'superintendent_rep'    =>  $request->superintendent_rep,
+                            'client_phone_number'    =>  $request->client_phone_number,
+                            'client_address'    =>  $request->client_address,
+                            'superintendent_rep'    =>  $request->client_address,
+                            'superintendent_rep_email'    =>  $request->superintendent_rep_email,
+                        ];
+            $project->update($data);
+            $response = ['success'=>true,'message'=>'Client added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function SaveProjectManager($request){
+        $this->validate($request, [
+            'project_manager'   => 'required|exists:users,id',
+            'construction_manager' => 'required|exists:users,id',
+            'supervisor'        => 'required|exists:users,id',
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+            $data    =  [
+                            'project_manager'       =>  $request->project_manager,
+                            'construction_manager'  =>  $request->construction_manager,
+                            'project_engineer'      =>  $request->project_engineer,
+                            'contract_admin'        =>  $request->contract_admin,
+                            'supervisor'            =>  $request->supervisor,                            
+                            'step'                  =>  ($project->project_manager ? $project->step : $request->step),
+                        ];
+            $project->update($data);
+            $response = ['success'=>true,'message'=>'Project Manager added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function SaveContractDetail($request){
+        $this->validate($request, [
+            'contract_type'         => 'required',
+            'contract_type_other'   => Rule::requiredIf(function () use ($request) {
+                return $request->input('contract_type') === 24;
+            }),
+            'contract_number'       => 'required',
+            'commencement_date'     => 'required|date',
+            'completion_date'       => 'required|date',
+            'payment_term'          => 'required',
+            'payment_term_other'    => Rule::requiredIf(function () use ($request) {
+                return $request->input('payment_term') === 'other';
+            }),
+            'claims_certification_period'          => 'required',
+            'claims_certification_period_other'    => Rule::requiredIf(function () use ($request) {
+                return $request->input('claims_certification_period') === 'other';
+            })
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+
+            if($request->contract_type != 24){
+                $contract_type_other = '';
+            }else{
+                $contract_type_other = $request->contract_type_other;
+            }
+            $data    =  [
+                            'contract_type'                      =>  $request->contract_type,
+                            'contract_type_other'                =>  $contract_type_other ?? '',
+                            'contract_number'                    =>  $request->contract_number,
+                            'commencement_date'                  =>  Carbon::parse($request->commencement_date)->format('Y-m-d'),
+                            'completion_date'                    =>  Carbon::parse($request->completion_date)->format('Y-m-d'),
+                            'payment_term'                       =>  $request->payment_term,
+                            'contractor_type'                   =>  $request->contractor,
+                            'defect_liability_period'           =>  $request->defect_liability_period,
+                            'payment_term_other'                 =>  $request->payment_term_other ?? '',
+                            'claims_certification_period'        =>  $request->claims_certification_period,
+                            'claims_certification_period_other'  =>  $request->claims_certification_period_other ?? '',
+                            'step'                               =>  ($project->contract_type ? $project->step : $request->step),
+                        ];
+            $project->update($data);
+            $response = ['success'=>true,'message'=>'Contract detail added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+
+    public function SaveScheduleOfRates($request){
+
+        $this->validate($request, [
+            'contract_value'             => 'required',
+            'contract_value_gst'         => 'required',
+            'provisional_sum_total'      => 'required',
+            'provisional_sum_total_gst'  => 'required',
+            'assign_profit_margin'       => 'required',
+            'assign_profit_margin_value' => 'required',
+            'insurance_percentage'       => 'required',
+            'insurance_percentage_value' => 'required',
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+            $data    =  [
+                'lump_sum'                      =>  $request->lump_sum ?? 0,
+                'schedule_of_rate'              =>  $request->schedule_of_rate ?? 0,
+                'contract_value'                =>  $request->contract_value,
+                'contract_value_gst'            =>  $request->contract_value_gst,
+                'provisional_sum_total'         =>  $request->provisional_sum_total,
+                'provisional_sum_total_gst'     =>  $request->provisional_sum_total_gst,
+                'assign_profit_margin'          =>  $request->assign_profit_margin,
+                'assign_profit_margin_value'    =>  $request->assign_profit_margin_value,
+                'insurance_percentage'          =>  $request->insurance_percentage,
+                'insurance_percentage_value'    =>  $request->insurance_percentage_value,
+                'step'                          =>  ($project->contract_value ? $project->step : $request->step),
+            ];
+            
+            /*
+            practical completion update after user can change contract value
+                        */
+
+            $practical_completion           = $project->practical_completion;
+            $practical_completion_amount    = $project->practical_completion_amount;
+            if(!empty($practical_completion) && !empty($practical_completion_amount)){
+                $amount         = UpdateCompletionAmount($project->id,$request->contract_value);
+                $finalamount    = UpdateFinalCompletion($project->id,$request->provisional_sum_total);
+                if(!empty($amount) && !empty($finalamount)){
+                    $data['practical_completion_amount']        = $amount;
+                    $data['final_completion_amount']            = $finalamount;
+                    $data['cash_practical_completion_amount']   = UpdatePracticalCompletion($project->id,$request->contract_value);
+                    $data['cash_final_completion_amount']       = UpdateFinalCashCompletion($project->id,$request->contract_value);
+
+                    $project->update($data);
+                }
+
+            }else{
+                $project->update($data);
+            }
+
+            $response = ['success'=>true,'message'=>'Schedule of Rates added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function SaveBankGuarantee($request){
+        $this->validate($request, [
+            'bank_guarantee_required'      => 'required',
+            'practical_completion'         => 'required',
+            'practical_completion_amount'  => 'required',
+            'custom_practical_completion'  =>  Rule::requiredIf(function () use ($request) {
+                                                    return $request->input('practical_completion') === 'custom';
+                                                }),
+            'final_completion'             => 'required',
+            'final_completion_amount'      => 'required',
+            'custom_final_completion'      =>  Rule::requiredIf(function () use ($request) {
+                                                    return $request->input('final_completion') === 'custom';
+                                                }),
+
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+            $data    =  [
+                            'bank_guarantee_required'       =>  $request->bank_guarantee_required ?? 0,
+                            'practical_completion'          =>  $request->practical_completion,
+                            'practical_completion_amount'   =>  $request->practical_completion_amount,
+                            'custom_practical_completion'   =>  $request->custom_practical_completion ?? '',
+                            'final_completion'              =>  $request->final_completion,
+                            'final_completion_amount'       =>  $request->final_completion_amount,
+                            'custom_final_completion'       =>  $request->custom_final_completion ?? '',
+                            'step'                          =>  ($project->practical_completion ? $project->step : $request->step),
+                        ];
+            $project->update($data);
+            $response = ['success'=>true,'message'=>'Bank Guarantee added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function SaveCashRetentions($request){
+        $this->validate($request, [
+            'cash_retentions_required'          => 'required',
+            'cash_practical_completion'         => 'required',
+            'cash_practical_completion_amount'  => 'required',
+            'custom_cash_practical_completion'  =>  Rule::requiredIf(function () use ($request) {
+                                                        return $request->input('cash_practical_completion') === 'custom';
+                                                    }),
+            'cash_final_completion'             => 'required',
+            'cash_final_completion_amount'      => 'required',
+            'custom_cash_final_completion'      =>  Rule::requiredIf(function () use ($request) {
+                                                    return $request->input('cash_final_completion') === 'custom';
+                                                }),
+
+        ]);
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project = Projects::find($request->project_id);
+            $data    =  [
+                            'cash_retentions_required'           =>  $request->cash_retentions_required ?? 0,
+                            'cash_practical_completion'          =>  $request->cash_practical_completion,
+                            'custom_cash_practical_completion'   =>  $request->custom_cash_practical_completion,
+                            'cash_practical_completion_amount'   =>  $request->cash_practical_completion_amount ?? '',
+                            'cash_final_completion'              =>  $request->cash_final_completion,
+                            'custom_cash_final_completion'       =>  $request->custom_cash_final_completion,
+                            'cash_final_completion_amount'       =>  $request->cash_final_completion_amount ?? '',
+                            'step'                               =>  ($project->cash_practical_completion ? $project->step : $request->step),
+                        ];
+            $project->update($data);
+            $response = ['success'=>true,'message'=>'Cash Retentions added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    // public function SavePricingSchedule($request){
+    //     if ($request->hasFile('pricing_schedule')) {
+    //         $pricing_schedule = $request->file('pricing_schedule');
+    //         $project_id       = $request->project_id;
+    //         $step             = $request->step;
+    //         $import           = new PricingSchedule($project_id,$step);
+    //         Excel::import($import, $pricing_schedule);
+
+    //         if (count($import->getErrors()) > 0) {
+    //             return ['success' => false, 'message'=>$import->getErrors(),'errorpage'=>'pricing_schedule','project'=>''];
+    //         }else{
+    //             if(isset($project_id) && !empty($project_id)){
+    //                 $project = Projects::find($project_id);
+    //             }
+    //             return ['success' => true, 'message'=>'Pricing schedule saved successfully','project'=>$project];
+    //         }
+    //     }
+    // }
+
+    public function SavePricingSchedule($request)
+    {
+        if ($request->hasFile('pricing_schedule')) {
+            $pricing_schedule = $request->file('pricing_schedule');
+            $project_id = $request->project_id;
+            $step = $request->step;
+
+            // Initialize the import class
+            $import = new PricingSchedule($project_id, $step);
+
+            // Import the file
+            Excel::import($import, $pricing_schedule);
+
+            // Check for errors
+            $errors = $import->getErrors();
+
+            if (!empty($errors)) {
+                return [
+                    'success' => false,
+                    'message' => $errors,
+                    'errorpage' => 'pricing_schedule',
+                    'project' => ''
+                ];
+            } else {
+                // Fetch the project if project_id is provided
+                $project = isset($project_id) && !empty($project_id) ? Projects::find($project_id) : null;
+
+                return [
+                    'success' => true,
+                    'message' => 'Pricing schedule saved successfully',
+                    'project' => $project
+                ];
+            }
+        } else {
+            return [
+                'success' => false,
+                'message' => 'No file uploaded',
+                'errorpage' => 'pricing_schedule',
+                'project' => ''
+            ];
+        }
+    }
+
+
+    public function SaveAssignCodes($request){
+        $assign_margins  = $request->assign_margin;
+        $count           = count(array_filter($assign_margins));
+        $project_id      = $request->project_id;
+
+        if(isset($project_id) && !empty($project_id)){
+
+            $project =  Projects::find($project_id);
+            $count   =  ProjectAssignCodes::where('project_id',$project_id)->count();
+            $data    = ['step'=>  ($count > 0 ? $project->step : $request->step)];
+            $project->update($data);
+
+            foreach ($assign_margins as $key => $row) {
+                $assign_code = ProjectAssignCodes::where(['project_id'=>$project_id,'code_id'=>$key])->first();
+                if($assign_code){
+                    $assign_code->update(['project_id'=>$project_id,'code_id'=>$key,'assign_margin'=>$row ?? '']);
+                }else{
+                    ProjectAssignCodes::create(['project_id'=>$project_id,'code_id'=>$key,'assign_margin'=>$row ?? '']);
+                }
+            }
+            $assign_codes       = ProjectCodeCategories::all();
+            $assignCode = $project->pricing_schedules;
+            return [
+                'success' => true, 
+                'message'=>'Assign code saved successfully',
+                'project'=>$project,
+                'assignCode'=>$assignCode,
+                'assign_codes' => $assign_codes
+            ];
+        }else{
+            return ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+    }
+
+
+    public function UpdatePricingSchedule($request){
+        $codes           = $request->code;
+        $count           = count(array_filter($codes));
+        $project_id      = $request->project_id;
+        if(isset($project_id) && !empty($project_id)){
+            $project =  Projects::find($project_id);
+            $count   =  ProjectPricingSchedules::where('project_id',$project_id)->count();
+            $data    =  ['step'=>  ($project->is_project_pricing_schedule == 1 ? $project->step : $request->step),'is_project_pricing_schedule'=>1];
+            $project->update($data);
+            foreach ($codes as $key => $row) {
+                $schedule = ProjectPricingSchedules::where(['project_id'=>$project_id,'id'=>$key])->first();
+                if($schedule){
+                    $codeName = $this->getProjectCodeName($row);
+                    $schedule->update(['code'=>$codeName]);
+                }
+            }
+            return ['success' => true, 'message'=>'Project pricing schedules updated successfully','project'=>$project];
+        }
+        else{
+            return ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+
+    }
+
+     /**Move Material step to plant when move new step  */
+    public function MoveMaterialStep($request){
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project  = Projects::find($request->project_id);
+            $count    = ProjectMaterials::where('project_id',$request->project_id)->count();
+            if($count == 0){
+                $pdata    = ['step'=>$request->step,'is_project_material'=>1];
+                $project->update($pdata);
+            }
+            $response = ['success'=>true,'message'=>'Project material record added.','project'=>$project];
+
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    /**Save Material when filled a modal  */
+    public function SaveMaterials(Request $request){
+
+        $this->validate($request, [
+            'material_item'          => 'required',
+            'material_supplier'      => 'required',
+            'material_unit'          => 'required',
+            'material_rate'          => 'required|numeric',
+            'is_docket_required'     => 'required',
+        ]);
+
+        if($request->material_item == 'other' &&  $request->product_name !="") {
+
+            $material_item = DiaryProducts::create([
+                'name' => $request->product_name,
+                'category_id' => $request->material_category,
+            ]);
+            $request->material_item = $material_item->id;
+        }
+        
+        if(isset($request->pid) && !empty($request->pid)){
+            $project  = Projects::find($request->pid);
+            $count    = ProjectMaterials::where('project_id',$request->pid)->count();
+            if($count ==0){
+                $pdata    = ['step'=>$request->sid,'is_project_material'=>1];
+                $project->update($pdata);
+            }
+            $data    =  [
+                            'project_id'    =>  $request->pid,
+                            'item'          =>  $request->material_item,
+                            'category_id'   =>  $request->material_category,
+                            'supplier'      =>  $request->material_supplier,
+                            'unit'          =>  $request->material_unit,
+                            'rate'          =>  $request->material_rate,
+                            'is_docket'     =>  $request->is_docket_required ?? 0,
+                        ];
+            ProjectMaterials::create($data);
+
+            $response = ['success'=>true,'message'=>'Project material added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function EditMaterials(Request $request,$id){
+        $material = ProjectMaterials::find($id);
+        if($material){
+            $response = ['success'=>true,'message'=>'Project material find successfully.','material'=>$material];
+        }
+        else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','material'=>''];
+        }
+        return $response;
+    }
+
+    public function UpdateMaterials(Request $request,$id){
+        $this->validate($request, [
+            'material_item'          => 'required',
+            'material_supplier'      => 'required',
+            'material_unit'          => 'required',
+            'material_rate'          => 'required|numeric',
+            'is_docket_required'     => 'required',
+        ]);
+
+
+        if($request->material_item == 'other' &&  $request->edit_product_name !="") {
+
+            $material_item = DiaryProducts::create([
+                'name' => $request->edit_product_name,
+                'category_id' => $request->material_category,
+            ]);
+            $request->material_item = $material_item->id;
+        }
+
+        if(isset($request->pid) && !empty($request->pid)){
+           $project  = Projects::find($request->pid);
+           $material = ProjectMaterials::find($id);
+           $data     =  [
+                            'project_id'    =>  $request->pid,
+                            'item'          =>  $request->material_item,
+                            'category_id'   =>  $request->material_category,
+                            'supplier'      =>  $request->material_supplier,
+                            'unit'          =>  $request->material_unit,
+                            'rate'          =>  $request->material_rate,
+                            'is_docket'     =>  $request->is_docket_required ?? 0,
+                        ];
+            $material->update($data);
+
+            $response = ['success'=>true,'message'=>'Project material updated successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+
+    public function insertClient(Request $request){
+        $this->validate($request, [
+            'client_name'            => 'required',
+            'client_abn'             => 'required|numeric|digits:11|unique:clients,client_abn',
+            'client_phone'           => 'required|numeric|digits:9|unique:clients,client_phone',
+            'client_representative'  => 'required|string',
+            'client_rep_email'       => 'required|email|unique:clients,client_rep_email',            
+            'client_address'         => 'required',
+            'client_logo'            => 'mimes:png,jpg,jpeg',
+        ]);
+        if($request->hasFile('client_logo')) {
+            $fileName                    = time().'_'.$request->client_logo->getClientOriginalName();
+            $path                        = $request->file('client_logo')->store('public/client_logo');
+            $client_logo                 = basename($path);
+        }
+        $data = [
+                    'client_name'=>Str::title($request->client_name),
+                    'client_abn'=>$request->client_abn,
+                    'client_phone'=>$request->client_phone,
+                    'client_representative'=>Str::title($request->client_representative),
+                    'client_rep_email'=>$request->client_rep_email,                    
+                    'client_address'=>$request->client_address,
+                    'client_logo'=>$client_logo ?? '',
+                    'internal_note'=>$request->internal_note ?? '',
+                    'created_by'=>Auth::user()->id,
+                    'updated_by'=>Auth::user()->id,
+                ];
+        $client = Clients::create($data);
+        if($client){
+            $response = ['success'=>true,'message'=>'Client added successfully','client'=>$client];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops something went wrong please try again','client'=>''];
+        }
+        return $response;
+    }
+
+    public function configurationStore(Request $request){
+        $input       = $request->all();
+        $newinputArr = [];
+        if(isset($input['project']['payment_eom']) && !empty($input['project']['payment_eom'])){
+            $newinputArr['_token']          = $input['_token'];
+            $newinputArr['action_type']     = $input['action_type'];
+            $newinputArr['payment_term_id'] = $input['payment_term_id'] ?? '';
+            $newinputArr['action_edit']     = !empty($input['action_edit']) ? $input['action_edit'] : '';
+            $newinputArr['project']['payment_term_day'] = $input['project']['payment_term_day'].' EOM';
+            $newinputArr['project']['payment_eom'] = $input['project']['payment_eom'];
+            unset($input['project']['payment_term_day']);
+            $request = new \Illuminate\Http\Request($newinputArr);
+        }
+        $response       = $this->saveSetting($request,'project',1);
+        return $response;
+    }
+
+    public function configurationDelete(Request $request){
+        $response       = $this->deleteSetting($request);
+        return $response;
+    }
+
+    public function getBankGuaranteeAmount(Request $request){
+        $response       = $this->CalculatorCompletionAmount($request);
+        return $response;
+    }
+
+    public function getCashRetentionsAmount(Request $request){
+        $response       = $this->CalculatorCompletionAmount($request);
+        return $response;
+    }
+
+    public function ProjectCodeCategoryList(Request $request){
+        return $this->getCodeCategoryDatatable($request);
+    }
+    public function ProjectConfigPlantTypeList(Request $request){
+        return $this->getPlantTypeListDatatable($request);
+    }
+
+    public function ProjectCodeCategorySave(Request $request,$id =null){
+        return $this->SaveCodeCategory($request,$id);
+    }
+    public function ProjectCodeCategoryEdit(Request $request,$id){
+        return $this->EditCodeCategory($request,$id);
+    }
+    public function ProjectCodeCategoryDelete(Request $request,$id){
+        return $this->DeleteCodeCategory($request,$id);
+    }
+    public function getProjectCodeName($id){
+        $code = ProjectCodeCategories::find($id);
+        if($code){
+            return $code->code_name;
+        }
+    }
+
+    public function ProjectMaterialList(Request $request){
+        return $this->getMaterialList($request);
+    }
+    public function UpdateAddToDairy(Request $request){
+        return $this->StatusUpdateAddToDairy($request);
+    }
+    public function DeleteMaterials(Request $request,$id){
+        return $this->MaterialDelete($request,$id);
+    }
+
+    public function ProjectPlantList(Request $request){
+        return $this->getPlantList($request);
+    }
+
+    /**Move Plant step to Labour when move new step  */
+    public function MovePlantStep($request){
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project  = Projects::find($request->project_id);
+            $count    = ProjectPlants::where('project_id',$request->project_id)->count();
+            if($count == 0){
+                $pdata    = ['step'=>$request->step,'is_project_plant'=>1];
+                $project->update($pdata);
+            }
+            $response = ['success'=>true,'message'=>'Project plant record added.','project'=>$project];
+
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+     /**Save Plant when filled a modal  */
+     public function SavePlant(Request $request){
+        $asset   = Assets::where('asset_number',$request->plant_id)->first();
+        if($asset){
+            $this->validate($request, [
+                'plant_id'                      => 'required|exists:assets,asset_number',
+                'plant_type'                    => 'required|exists:plant_types,id',
+                'plant_registration_number'     => 'required',
+                // 'plant_capacity'                => 'required|exists:plant_capacities,id',
+                'plant_supplier'                => 'required|exists:supplier_categories,id',
+                'plant_name'                    => 'required',                
+                'plant_unit'                    => 'required|exists:units,id',
+                'plant_rate'                    => 'required|numeric',
+                'plant_make_of_asset'           => 'required',
+                'plant_model_of_asset'          => 'required',
+                'is_plant_docket_required'      => 'required',
+            ]);
+        }else{
+            $this->validate($request, [
+                'plant_type'                    => 'required|exists:plant_types,id',
+                'plant_capacity'                => 'required|exists:plant_capacities,id',
+                'plant_id'                      => 'required|unique:assets,asset_number',
+                'plant_name'                    => 'required',
+                'supplier'                      => 'required|exists:supplier_categories,id',               
+                'plant_registration_number'     => 'required|unique:assets,registration_number',
+                'registration_expiry_date'      => 'nullable|date',
+                'plant_make_of_asset'           => 'required',
+                'plant_model_of_asset'          => 'required',
+                'plant_unit'                    => 'required|exists:units,id',
+                'plant_rate'                    => 'required',
+            ]);
+
+        }
+
+
+
+        if(isset($request->pid) && !empty($request->pid)){
+            $project  = Projects::find($request->pid);
+            $count    = ProjectPlants::where('project_id',$request->pid)->count();
+            if($count ==0){
+                $pdata    = ['step'=>$request->sid,'is_project_plant'=>1];
+                $project->update($pdata);
+            }
+
+
+            if($asset){
+                $data    =  [
+                    'project_id'                        =>  $request->pid,
+                    'plant_id'                          =>  $asset->id,
+                    'plant_type'                        =>  $request->plant_type,
+                    'plant_capacity'                    =>  $request->plant_capacity,
+                    'supplier'                          =>  $request->plant_supplier,
+                    'plant_name'                        =>  $request->plant_name,
+                    'plant_code'                        =>  $request->plant_code,
+                    'registration_number'               =>  $request->plant_registration_number,
+                    'registration_expiry_date'          =>  ($request->registration_expiry_date ? \Carbon\Carbon::parse($request->registration_expiry_date)->format('Y-m-d') : ''),
+                    'make_of_asset'                     =>  $request->plant_make_of_asset,
+                    'model_of_asset'                    =>  $request->plant_model_of_asset,
+                    'unit'                              =>  $request->plant_unit,
+                    'rate'                              =>  $request->plant_rate,
+                    'is_docket'                         =>  $request->is_plant_docket_required ?? 0,
+                ];
+
+
+                ProjectPlants::create($data);
+            }else{
+
+                $data = [
+                            'asset_type'                => $request->plant_type,
+                            'asset_capacity'            => $request->plant_capacity,
+                            'asset_number'              => $request->plant_id,
+                            'asset_name'                => $request->plant_name,
+                            'asset_code'                => $request->plant_code,
+                            'supplier'                  => $request->supplier,
+                            'registration_number'       => $request->plant_registration_number,
+                            'registration_expiry_date'  => ($request->registration_expiry_date ? \Carbon\Carbon::parse($request->registration_expiry_date)->format('Y-m-d') : ''),
+                            'make_of_asset'             => $request->plant_make_of_asset,
+                            'model_of_asset'            => $request->plant_model_of_asset,
+                            'unit'                      => $request->plant_unit,
+                            'rate'                      => $request->plant_rate,
+                            'asset_description'         => '',
+                            'created_by'                => Auth::user()->id,
+                        ];
+                $asset = Assets::create($data);
+
+
+                $data    =  [
+                                'project_id'                        =>  $request->pid,
+                                'plant_id'                          =>  $asset->id,
+                                'plant_type'                        =>  $request->plant_type,
+                                'plant_capacity'                    =>  $request->plant_capacity,
+                                'supplier'                          =>  $request->plant_supplier,
+                                'plant_name'                        =>  $request->plant_name,
+                                'plant_code'                        =>  $request->plant_code,
+                                'plant_registration_number'         =>  $request->plant_registration_number,
+                                'registration_expiry_date'          =>  $request->registration_expiry_date ?? '',
+                                'make_of_asset'                     =>  $request->plant_make_of_asset,
+                                'model_of_asset'                    =>  $request->plant_model_of_asset,
+                                'unit'                              =>  $request->plant_unit,
+                                'rate'                              =>  $request->plant_rate,
+                                'is_docket'                         =>  $request->is_plant_docket_required ?? 0,
+                            ];
+                ProjectPlants::create($data);
+            }
+
+
+            $response = ['success'=>true,'message'=>'Project plant added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function EditPlant(Request $request,$id){
+        $plant = ProjectPlants::find($id);
+        if($plant){
+            $response = ['success'=>true,'message'=>'Project plant find successfully.','plant'=>$plant];
+        }
+        else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','material'=>''];
+        }
+        return $response;
+    }
+
+    public function UpdatePlant(Request $request,$id){
+        $asset   = Assets::where('asset_number',$request->plant_id)->first();
+        if($asset){
+            $this->validate($request, [
+                'plant_id'                      => 'required|exists:assets,asset_number',
+                'plant_type'                    => 'required|exists:plant_types,id',
+                'plant_registration_number'     => 'required',
+                'plant_capacity'                => 'required|exists:plant_capacities,id',
+                'plant_supplier'                => 'required|exists:supplier_categories,id',
+                'plant_name'                    => 'required',
+                'plant_code'                    => "required|unique:assets,asset_code,{$asset->id}",
+                'plant_unit'                    => 'required|exists:units,id',
+                'plant_rate'                    => 'required|numeric',
+                'plant_make_of_asset'           => 'required',
+                'plant_model_of_asset'          => 'required',
+                'is_plant_docket_required'      => 'required',
+            ]);
+
+        }else{
+            $this->validate($request, [
+                'plant_type'                    => 'required|exists:plant_types,id',
+                'plant_capacity'                => 'required|exists:plant_capacities,id',
+                'plant_id'                      => "required|unique:assets,asset_number,{$id}",
+                'plant_name'                    => 'required',
+                'supplier'                      => 'required|exists:supplier_categories,id',
+                'plant_code'                    => "required|unique:assets,asset_code,{$id}",
+                'plant_registration_number'     => "required|unique:assets,registration_number,{$id}",
+                'registration_expiry_date'      => 'nullable|date',
+                'plant_make_of_asset'           => 'required',
+                'plant_model_of_asset'          => 'required',
+                'plant_unit'                    => 'required|exists:units,id',
+                'plant_rate'                    => 'required',
+            ]);
+
+        }
+
+
+
+        if(isset($request->pid) && !empty($request->pid)){
+           $project  = Projects::find($request->pid);
+           $plant    = ProjectPlants::find($id);
+
+            if($asset){
+                    $data    =  [
+                                    'project_id'                        =>  $request->pid,
+                                    'plant_id'                          =>  $asset->id,
+                                    'plant_type'                        =>  $request->plant_type,
+                                    'plant_capacity'                    =>  $request->plant_capacity,
+                                    'supplier'                          =>  $request->plant_supplier,
+                                    'plant_name'                        =>  $request->plant_name,
+                                    'plant_code'                        =>  $request->plant_code,
+                                    'registration_number'               =>  $request->plant_registration_number,
+                                    'registration_expiry_date'          =>  ($request->registration_expiry_date ? \Carbon\Carbon::parse($request->registration_expiry_date)->format('Y-m-d') : ''),
+                                    'make_of_asset'                     =>  $request->plant_make_of_asset,
+                                    'model_of_asset'                    =>  $request->plant_model_of_asset,
+                                    'unit'                              =>  $request->plant_unit,
+                                    'rate'                              =>  $request->plant_rate,
+                                    'is_docket'                         =>  $request->is_plant_docket_required ?? 0,
+                                ];
+
+                $plant->update($data);
+            }else{
+                $data = [
+                            'asset_type'                => $request->plant_type,
+                            'asset_capacity'            => $request->plant_capacity,
+                            'asset_number'              => $request->plant_id,
+                            'asset_name'                => $request->plant_name,
+                            'asset_code'                => $request->plant_code,
+                            'supplier'                  => $request->supplier,
+                            'registration_number'       => $request->plant_registration_number,
+                            'registration_expiry_date'  => ($request->registration_expiry_date ? \Carbon\Carbon::parse($request->registration_expiry_date)->format('Y-m-d') : ''),
+                            'make_of_asset'             => $request->plant_make_of_asset,
+                            'model_of_asset'            => $request->plant_model_of_asset,
+                            'unit'                      => $request->plant_unit,
+                            'rate'                      => $request->plant_rate,
+                            'asset_description'         => '',
+                            'created_by'                => Auth::user()->id,
+                        ];
+                    $asset =   Assets::create($data);
+                    $data  =   [
+                                    'project_id'                        =>  $request->pid,
+                                    'plant_id'                          =>  $asset->id,
+                                    'plant_type'                        =>  $request->plant_type,
+                                    'plant_capacity'                    =>  $request->plant_capacity,
+                                    'supplier'                          =>  $request->plant_supplier,
+                                    'plant_name'                        =>  $request->plant_name,
+                                    'plant_code'                        =>  $request->plant_code,
+                                    'registration_number'               =>  $request->plant_registration_number,
+                                    'registration_expiry_date'          =>  $request->registration_expiry_date ?? '',
+                                    'make_of_asset'                     =>  $request->plant_make_of_asset,
+                                    'model_of_asset'                    =>  $request->plant_model_of_asset,
+                                    'unit'                              =>  $request->plant_unit,
+                                    'rate'                              =>  $request->plant_rate,
+                                    'is_docket'                         =>  $request->is_plant_docket_required ?? 0,
+                                ];
+                    $plant->update($data);
+            }
+            $response = ['success'=>true,'message'=>'Project plant updated successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function UpdatePlantAddToDairy(Request $request){
+        return $this->StatusPlantUpdateAddToDairy($request);
+    }
+    public function DeletePlant(Request $request,$id){
+        return $this->PlantDelete($request,$id);
+    }
+
+    public function ProjectLabourList(Request $request){
+        return $this->getLabourList($request);
+    }
+
+    public function AutocompleteLabour(Request $request){
+
+
+        if(isset($request->id) && !empty($request->id)){
+            $user        = User::with('contract')->find($request->id);
+            return $user;
+        }else if(isset($request['query']) && !empty($request['query'])){
+
+            $field       = $this->getFieldUser(6,$request['query']);
+            return $field;
+        }
+    }
+
+     /**Save labour when filled a modal  */
+     public function Savelabour(Request $request){
+        $this->validate($request, [
+            'name'               => 'required',
+            'employment_type'    => 'nullable|exists:user_employment_types,id',
+            //'employer_type'      => 'nullable|in:1,2',
+            'region'      => 'nullable',
+            'employer_position'  => 'required|exists:labour_positions,id',
+            'employer_supplier'  => 'required|exists:supplier_categories,id',
+            'employer_rate'      => 'required|numeric',
+            //'labour_type'        => 'required',
+        ]);
+
+
+        if(isset($request->pid) && !empty($request->pid)){
+            $project  = Projects::find($request->pid);
+            $count    = ProjectLabours::where('project_id',$request->pid)->count();
+            if($count == 0){
+                $pdata    = ['step'=>$request->sid,'is_project_plant'=>1];
+                $project->update($pdata);
+            }
+
+            $user    =  User::with('contract')->find($request->user_id);
+            if($user){
+                $data    =  [
+                    'project_id'        =>  $request->pid,
+                    'user_id'           =>  $user->id,
+                    'name'              =>  $user->name,
+                    'employment_type'   =>  $user->contract->employment_name ?? $request->employment_type,
+                    //'employer_type'     =>  $user->contract->staff ?? $request->employer_type,
+                    'rate'              =>  $user->contract->salary_rate ?? $request->employer_rate,
+                    'position'          =>  $request->employer_position,
+                    'employer_supplier' =>  $request->employer_supplier,
+                    'labour_type'       =>  ($user->id ? 1:2),
+                    //'labour_agency'     => 'NEO',
+                    'region_id'     => $request->region,
+                ];
+            }else{
+                $data    =  [
+                    'project_id'        =>  $request->pid,
+                    'user_id'           =>  $request->user_id,
+                    'name'              =>  $request->name,
+                    'employment_type'   =>  $request->employment_type,
+                    //'employer_type'     =>  $request->employer_type,
+                    'rate'              =>  $request->employer_rate,
+                    'position'          =>  $request->employer_position,
+                    'employer_supplier' =>  $request->employer_supplier,
+                    'labour_type'       =>  2,
+                    //'labour_agency'     => $request->labour_type,
+                    'region_id'     => $request->region,
+                ];
+            }
+            ProjectLabours::create($data);
+            $response = ['success'=>true,'message'=>'Project labour added successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function EditLabour(Request $request,$id){
+        $labour = ProjectLabours::find($id);
+        if($labour){
+            $response = ['success'=>true,'message'=>'Project labour find successfully.','labour'=>$labour];
+        }
+        else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','material'=>''];
+        }
+        return $response;
+    }
+
+    public function UpdateLabour(Request $request,$id){
+
+
+            
+        $this->validate($request, [
+            'name'               => 'required',
+            'employment_type'    => 'nullable|exists:user_employment_types,id',
+            //'employer_type'      => 'nullable|in:1,2',
+            'region'      => 'nullable',
+            'employer_position'  => 'required|exists:labour_positions,id',
+            'employer_supplier'  => 'required|exists:supplier_categories,id',
+            'employer_rate'      => 'required|numeric',
+            //'labour_type'        => 'required',
+        ]);
+        if(isset($request->pid) && !empty($request->pid)){
+            $project   = Projects::find($request->pid);
+            $labour    = ProjectLabours::find($id);
+            $user      = User::with('contract')->find($request->user_id);
+
+            $data      = [
+                            'project_id'        =>  $request->pid,
+                            'user_id'           =>  $user->id,
+                            'name'              =>  $request->name,
+                            'employment_type'   =>  $request->employment_type,
+                            //'employer_type'     =>  $user->contract->staff ?? 0,
+                            'region_id'     =>  $request->region,
+                            'rate'              =>   $request->employer_rate,
+                            'employer_supplier' =>  $request->employer_supplier,
+                            'position'          =>  $request->employer_position,
+                         ];
+            $labour->update($data);
+            $response = ['success'=>true,'message'=>'Project labour updated successfully.','project'=>$project];
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function UpdateLabourAddToDairy(Request $request){
+        return $this->StatusLabourUpdateAddToDairy($request);
+    }
+
+    public function DeleteLabour(Request $request,$id){
+        return $this->LabourDelete($request,$id);
+    }
+
+        /**Move Final Step  */
+    public function FinalStep($request){
+
+        if(isset($request->project_id) && !empty($request->project_id)){
+            $project  = Projects::find($request->project_id);
+            $project->update(['step'=>$request->step,'status'=>1]);
+            $count    = ProjectLabours::where('project_id',$request->project_id)->count();
+            if($count > 0){
+                $response = ['success'=>true,'form_step'=>13,'message'=>'Project labour record added.','project'=>$project];
+            }else{
+                $response = ['success'=>false,'form_step'=>13,'message'=>'Please Add labour at least one','project'=>''];
+            }
+
+        }else{
+            $response = ['success'=>false,'message'=>'Oops Something went wrong','project'=>''];
+        }
+        return $response;
+    }
+
+    public function MyProjectRegister($id){
+        $project              = Projects::with('client','pricing_schedules','assign_codes','materials')->find($id);
+        if($project){
+            $project_id       = $project->id;
+            $job_control_jobs = $this->getJobCostControlList($project_id);
+            return view('project_manager.project.my_project_register',compact('project','job_control_jobs'));
+        }else{
+            abort(404, "Project not found");
+        }
+    }
+
+    public function MyProjectRegisterList(){
+        $count =  Projects::where('step',13)->count();
+        return view('project_manager.project.my_project_register_list',compact('count'));
+    }
+
+    public function MyProjectRegisterDatatableList(Request $request){
+        $columns        =   array(
+                                    0 =>'id',
+                                    1 =>'project_code',
+                                    2 =>'invoice_summary',
+                                    3 =>'claim_progress_schedule',
+                                    4 =>'claim_payment_summary',
+                                    5 =>'variations_register',
+                                    6 =>'eot_register',
+                                    7 =>'action'
+                                );
+        $totalData      = Projects::where('step',13)->count();
+        $projects       = Projects::where('step',13)->withCount('invoice_summary','claim_progress_schedule','claim_payment_summary','variations_register','eot_register');
+        $totalFiltered  = $totalData;
+
+        $limit          = $request->input('length');
+        $start          = $request->input('start');
+        $order          = $columns[$request->input('order.0.column')];
+        $dir            = $request->input('order.0.dir');
+        if(!empty($request->input('columns.1.search.value'))){
+            $search        =   $request->input('columns.1.search.value');
+            $projects      =   $projects->where('name', 'LIKE', '%'.$search.'%');
+        }
+        if(!empty($request->input('columns.2.search.value'))){
+            $search        =   $request->input('columns.2.search.value');
+            $projects      =   $projects->where('code_name', 'LIKE', '%'.$search.'%');
+        }
+        if(!empty($request->input('columns.3.search.value'))){
+            $search        =   $request->input('columns.3.search.value');
+            $projects      =   $projects->where('assign_margin', 'LIKE', '%'.$search.'%');
+        }
+
+
+        $totalFiltered          = $projects->where('step',13)->count();
+        $projects               = $projects ->offset($start)->limit($limit)->orderBy('id',$dir)->get();
+
+        $data = array();
+        if(!empty($projects))
+        {
+            $i =0;
+            foreach ($projects as $row)
+            {
+                $i++;
+                $my_project_register_route                  =  route('project.manager.my.project.register',$row->id);
+                $action                                     =  "<a href='{$my_project_register_route}' class='btn btn-sm btn-primary view-project-register'>View Project Register</a>";
+                $nestedData['id']                           =   $i;
+                $nestedData['project_code']                 =   $row->project_number;
+                $nestedData['invoice_summary']              =   '<a href="'.route('project.manager.project.invoice.summary',[$row->id]).'">'.$row->invoice_summary_count.'</a>';
+                $nestedData['claim_progress_schedule']      =   '<a href="'.route('project.manager.project.claim.summary',[$row->id]).'">'.$row->claim_progress_schedule_count.'</a>';
+                $nestedData['claim_payment_summary']        =   '<a href="'.route('project.manager.project.claim.payment.summary.list',[$row->id]).'">'.$row->claim_payment_summary_count.'</a>';
+                $nestedData['variations_register']          =   '<a href="'.route('project.manager.project.variation.list',[$row->id]).'">'.$row->variations_register_count.'</a>';
+                $nestedData['eot_register']                 =   '<a href="'.route('project.manager.project.eot.list',[$row->id]).'">'.$row->eot_register_count.'</a>';
+                $nestedData['action']                       =   $action;
+                $data[]                                     =   $nestedData;
+            }
+        }
+
+        $json_data = array(
+                        "draw"            => intval($request->input('draw')),
+                        "recordsTotal"    => intval($totalData),
+                        "recordsFiltered" => intval($totalFiltered),
+                        "data"            => $data
+                    );
+        return json_encode($json_data,true);
+    }
+    public function ProjectAutocomplete(Request $request){
+
+        if(isset($request['query']) && !empty($request['query'])){
+            $keyword      = $request['query'];
+            $assets        = Assets::where('asset_number', 'like', '%' . $keyword . '%')->get();
+            if($assets->count() > 0){
+                $output = array();
+                foreach($assets as $asset){
+                    $output[] = array(
+                        'id'=>$asset->id,
+                        'name'=>$asset->asset_number
+                    );
+                }
+                return $output;
+            }else{
+                return array();
+            }
+        }
+        if(isset($request->id) && !empty($request->id)){
+            $asset        = Assets::find($request->id);
+            if($asset){
+                return $asset;
+            }
+        }
+        if (isset($request->asset_type) && !empty($request->asset_type)) {
+            $plant_capacities = PlantCapacities::where('plant_type_id', $request->asset_type)->get();
+            $asset_capacity = $request->asset_capacity;
+
+            $options = [];
+            $selected = '';
+
+            foreach ($plant_capacities as $key => $capacity) {
+                $selected = ($asset_capacity == $capacity->id) ? 'selected' : '';
+
+                $options[] = '<option value="' . $capacity->id . '" ' . $selected . '>' . $capacity->name . '</option>';
+            }
+
+            return json_encode(['html' => $options]);
+        } else {
+            return json_encode(['html' => '']);
+        }
+
+    }
+
+    public function ProjectConfigPlantTypeEdit(Request $request,$id){
+        return $this->EditPlantType($request,$id);
+    }
+
+    public function ProjectConfigPlantTypeSave(Request $request,$id =null){
+        return $this->SavePlantType($request,$id);
+    }
+
+    public function ProjectConfigPlantTypeDelete(Request $request,$id){
+        return $this->DeletePlantType($request,$id);
+    }
+
+    public function ProjectConfigPlantCapacityList(Request $request){
+        return $this->getPlantCapacityListDatatable($request);
+    }
+    public function ProjectConfigPlantTypes(){
+        $plant_types = PlantTypes::all();
+        if($plant_types){
+            $html  = '<select id="plant_capacity_2" class="form-select filter-input search-flatpick">';
+            $html .= '<option value="">Select Plant Type</option>';
+            foreach($plant_types as $type){
+                $html .= "<option value='{$type->id}'>{$type->name}</option>";
+            }
+            $html .= '</select>';
+            $response = ['success'=>true,'html'=>$html];
+        }else{
+            $response = ['success'=>true,'html'=>''];
+        }
+        return $response;
+    }
+
+    public function ProjectConfigPlantCapacitySave(Request $request,$id =null){
+        return $this->SavePlantCapacity($request,$id);
+    }
+    public function ProjectConfigPlantCapacityEdit(Request $request,$id){
+        return $this->EditPlantCapacity($request,$id);
+    }
+    public function ProjectConfigPlantCapacityDelete(Request $request,$id){
+        return $this->DeletePlantCapacity($request,$id);
+    }
+    public function getJobCostControlList($id){
+        $project =   Projects::with('client','pricing_schedules','assign_codes','materials')->where(['id'=>$id])->first();
+        if($project){
+            $project_codes    = ProjectCodeCategories::all();
+            $project_id       = $project->id;
+            if($project_codes){
+                $data                    = [];
+                $total_contract_amount   =  0;
+                $total_budget_amount     =  0;
+                $total_cost_to_date      =  0;
+                $total_current_margin    =  0;
+                $total_final_cost        =  0;
+                $total_budget_variance   =  0;
+
+                foreach($project_codes as $row){
+                    $contract_amount           = getJccContractAmount($row->code_name,$project_id);
+                    $budget_amount             = getJccBudgetAmount($row->code_name,$project_id);
+                    $cost_to_date              = getJccCostToDate($row->code_name,$project_id);
+                    $percentage_complete       = getJccPercentageComplete($row->code_name,$project_id);
+                    $cost_to_date              = getJccCostToDate($row->code_name,$project_id);
+                    $current_margin            = getJccCurrentMargin($percentage_complete,$contract_amount,$cost_to_date);
+                    if($percentage_complete > 0){
+                        $final_cost            = getJccFinalCost($percentage_complete,$cost_to_date);
+                    }else{
+                        $final_cost            = 0.0;
+                    }
+                    if(!empty($current_margin)){
+                        $current_margin_data        = $current_margin.'%';
+                    }else{
+                        $current_margin_data        = 0.0;
+                    }
+                    if($percentage_complete > 0){
+                        $budget_variance        = $budget_amount - $final_cost;
+                    }else{
+                        $budget_variance        = 0.0;
+                    }
+                    $data[]                     = [
+                                                    'project_code'          => $row->code_name,
+                                                    'description_of_works'  => $row->name,
+                                                    'contract_amount'       => $contract_amount,
+                                                    'budget_amount'         => $budget_amount,
+                                                    'cost_to_date'          => $cost_to_date,
+                                                    'percentage_complete'   => $percentage_complete.'%',
+                                                    'current_margin'        => $current_margin_data,
+                                                    'final_cost'            => $final_cost,
+                                                    'budget_variance'       => $budget_variance,
+                                                 ];
+                    $total_contract_amount      +=  $contract_amount;
+                    $total_budget_amount        +=  $budget_amount;
+                    $total_cost_to_date         +=  $cost_to_date;
+                    $total_current_margin       +=  $current_margin;
+                    $total_final_cost           +=  $final_cost;
+                    $total_budget_variance      +=  $budget_variance;
+
+                }
+
+                if($total_contract_amount > 0){
+                    $total                 = [
+                        'total_contract_amount'     =>  $total_contract_amount,
+                        'total_budget_amount'       =>  $total_budget_amount,
+                        'total_cost_to_date'        =>  $total_cost_to_date,
+                        'total_current_margin'      =>  $total_current_margin,
+                        'total_final_cost'          =>  $total_final_cost,
+                        'total_budget_variance'     =>  $total_budget_variance,
+                        ];
+                }else{
+                    $total                 = [
+                        'total_contract_amount'     =>  $total_contract_amount,
+                        'total_budget_amount'       =>  $total_budget_amount,
+                        'total_cost_to_date'        =>  $total_cost_to_date,
+                        'total_current_margin'      =>  $total_current_margin,
+                        'total_final_cost'          =>  $total_final_cost,
+                        'total_budget_variance'     =>  $total_budget_variance,
+                        ];
+                }
+
+
+            }
+
+            return ['data'=>$data,'total'=>$total];
+        }else{
+            return [];
+        }
+    }
+
+    public function getJobCostControl($id = null){
+        if(!empty($id)){
+            $project    =   Projects::with('client','pricing_schedules','assign_codes','materials')->where('id',$id)->first();
+            $projects   =   Projects::with('client','pricing_schedules','assign_codes','materials')->get();
+        }else{
+            $project    =   Projects::with('client','pricing_schedules','assign_codes','materials')->first();
+            $projects   =   Projects::with('client','pricing_schedules','assign_codes','materials')->get();
+        }
+        if($project){
+            $project_codes    = ProjectCodeCategories::all();
+            $project_id       = $project->id;
+            if($project_codes){
+                $job_control_jobs = $this->getJobCostControlList($project_id);
+            }
+            return view('project_manager.project.job_cost_control_list',compact('projects','project','job_control_jobs'));
+        }else{
+            abort(404, "Project not found");
+        }
+    }
+
+    public function ProjectStatusUpdate(Request $request) {
+        $project = Projects::find($request->id);
+        if ($project) {
+            $project->status = $request->status;
+            $project->save();
+            session()->flash('success', 'Status updated successfully.');
+            return response()->json(['type' => 'success', 'message' => 'Status updated successfully.']);
+        }
+        session()->flash('error', 'Something went wrong.');
+        return response()->json(['type' => 'error', 'message' => 'Something went wrong.'], 404);
+    }
+}

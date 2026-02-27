@@ -1,0 +1,10 @@
+label.error{color: #ff562f;}
+.permission button.btn-close {position: absolute;right: 9px;color: #fff;}
+body a:hover ,body a:active,body a:focus,body a.highlighted {background-color: #799B3E !important;color:#fff !important;}
+.theme-primary .btn-primary{background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;}
+.theme-primary .btn-primary:hover, .theme-primary .btn-primary:active, .theme-primary .btn-primary:focus, .theme-primary .btn-primary.active{
+    background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;
+}
+.layout-top-nav .main-header .logo-box .logo:hover {
+    background: transparent !important;
+}

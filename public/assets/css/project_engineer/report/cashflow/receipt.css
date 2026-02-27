@@ -1,0 +1,15 @@
+.content-header {
+    background: #769a33 !important;
+    height: 62px;
+    margin: 10px auto 0;
+    border-radius: 10px;
+}
+.content-wrapper {
+    padding-top: 15px;
+}
+
+.content-header .page-title {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 400;
+}

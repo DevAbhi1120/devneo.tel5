@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Contract;
+use App\Http\Controllers\Controller;
+use App\Models\{ProjectDirectDebits,ProjectSpendMoney,Receipts,ProjectClaimsInvoices};
+use App\Http\Traits\{ProjectTrait};
+
+class CashFlowController extends Controller
+{
+    use ProjectTrait;
+    public function InvoiceList(){
+        $invoices    = ProjectClaimsInvoices::paginate(10);
+        foreach ($invoices  as $row){
+            if($row->status == 1){
+                $row->status                         = 'Pending';
+            } else if($row->status == 2){
+                $row->status                         = 'Approved';
+            } else if($row->status == 3){
+                $row->status                        = 'Processed';
+            } else if($row->status == 4){
+                $row->status                         = 'Paid';
+            } else if($row->status == 5){
+                $row->status                        = 'Overdue';
+            } else if($row->status == 6){
+                $row->status                       = 'Part-Paid';
+            } else if($row->status == 7){
+                $row->status                        = 'Pending';
+            }
+        }
+        return view('contract.cash_flow.invoices.index',compact('invoices'));
+    }
+
+    public function RecipetList(){
+        $receipts         = Receipts::with('field_user')->get();
+        return view('contract.cash_flow.receipt.index',compact('receipts'));
+    }
+
+    public function DebitList(){
+        $count      =  ProjectDirectDebits::count();
+        $directDebits      = ProjectDirectDebits::with('supplier_name')->paginate(50);
+        return view('contract.cash_flow.debit_list.index',compact('count','directDebits'));
+    }
+
+    public function DirectDebitList(){
+        $count      =  ProjectDirectDebits::count();
+        return view('contract.cash_flow.direct_debit.index',compact('count'));
+    }
+
+    public function ShowSpendMoneyList(){
+        $spendMoneyList      = ProjectSpendMoney::with(['supplier_name','getCategoryData'])->paginate(50);
+        return view('contract.cash_flow.spend_money.list',compact('spendMoneyList'));
+    }
+}

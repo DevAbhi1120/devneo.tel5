@@ -1,0 +1,128 @@
+label.error{color: #ff562f;}
+label#contract_file-error {
+    font-size: 14px;
+    font-weight: 500;
+}
+.user a{color:#fff;background:#799B3E}.user a:hover{color:#fff;background:#95b75b}
+.user .disabled a{background:transparent;}.user .disabled a:hover{background:transparent;}
+#user_list_table a{color:#fff;background:#799B3E;border-color: #799B3E;}#user_list_table a:hover{color:#fff;background:#95b75b !important;border-color: #799B3E !important;}
+.user button.btn-close {position: absolute;right: 9px;color: #fff;}
+.theme-primary .paging_simple_numbers .pagination .paginate_button.active a{background:#799B3E !important;}
+.layout-top-nav .main-header .logo-box .logo:hover {background: transparent !important;}
+.user span.danger {color: red;}
+.theme-primary .wizard-content .wizard > .steps > ul > li.current{border: 2px solid #799B3E !important;background-color: #799B3E !important;}
+.theme-primary .wizard-content .wizard > .steps > ul > li.done{border-color: #799B3E;background-color: #799B3E;}
+.theme-primary .wizard-content .wizard > .actions > ul > li > a{background-color: #799B3E;}
+.wizard-content .wizard > .actions > ul > li.disabled > a[href="#previous"] {background-color: transparent;color: #234173;}
+.wizard-content .wizard > .actions > ul > li > a[href="#previous"] {color: #fff;}
+.user .btn-certificates {font-size: 12px;background: #000;font-weight: 700;}
+.user .btn-certificates:hover {background: #343333;}
+.theme-primary .btn-primary{background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;}
+.theme-primary .btn-primary:hover, .theme-primary .btn-primary:active, .theme-primary .btn-primary:focus, .theme-primary .btn-primary.active{
+    background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;
+}
+.theme-primary .sm-blue a:hover, .theme-primary .sm-blue a:active, .theme-primary .sm-blue a:focus,.theme-primary .sm-blue a.highlighted{
+    background-color: #799B3E !important;
+}
+.dropify-wrapper .dropify-message p {text-align: center;}
+#certificates-qualifications-modal .modal-footer {text-align: right;}
+.theme-primary [type=checkbox]:checked + label:before {border-right: 2px solid #799b3e;border-bottom: 2px solid #799b3e;}
+.user form a:hover{color:#fff;background:transparent}
+label#attachment-error {font-weight: 500;}
+.certificates-form span.danger,.certificates-edit-form span.danger {color: red;}
+.certificates_success_msg span {padding: 10px;color: #799B3E;font-weight: 700;}
+section.content.user .table td a {background: transparent;color: #000;padding: 0 0 0 10px;}
+section.content.user.list .table td a {background: transparent;color: #000;padding: 6px 10px 6px 6px;}
+.user .dropdown-menu > li > a {color: #fff;}
+
+.theme-primary .tabs-vertical li .nav-link:hover, .theme-primary .tabs-vertical li .nav-link:active, .theme-primary .tabs-vertical li .nav-link:focus, .theme-primary .tabs-vertical li .nav-link.active{    background-color: #799B3E;}
+.theme-primary .nav-tabs .nav-link.active:hover, .theme-primary .nav-tabs .nav-link.active:focus{border-bottom-color: #799B3E;background-color: #799B3E;}
+a.nav-link span i:before{margin-right: 10px;}
+.vtabs .tabs-vertical{width: 28%;border-left: 1px solid rgba(128, 128, 128, 0.13);border-top: 1px solid rgba(128, 128, 128, 0.13);border-bottom: 1px solid rgba(128, 128, 128, 0.13);padding: 10px;}
+.vtabs .tab-content{border: 1px solid rgba(128, 128, 128, 0.13); display: flex; }
+.tab-content-section {
+    width: 100%;
+}
+.tab-list-section {
+    width: 28%;
+    float: left;
+    margin-right: 20px;
+}
+.vtabs{
+    display: block !important;
+}
+.tab-content > .active{width: 100%;}
+.tab-pane.active .with-border{display: block;padding: 1.5rem;position: relative;border-bottom: 1px solid rgba(72, 94, 144, 0.16);border-top-right-radius: 10px;}
+
+.tooltip-inner {background-color: #000 !important;color: #fff ;}.bs-tooltip-bottom .arrow::before, .bs-tooltip-auto[x-placement^="top"] .arrow::before {border-bottom-color: #000 !important;}
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover{ background-color: #799B3E !important;}
+.theme-primary .paging_simple_numbers .pagination .paginate_button:hover a{background-color: #799B3E !important;}
+.user-title-form span.danger,.user-certificate-form span.danger{
+    color: red;
+}
+div#user_title_list_filter,div#user_certificate_list_filter {
+    display: none;
+}
+@keyframes ajaxspinner {
+    to {transform: rotate(360deg);}
+  }
+
+  .ajaxspinner:before {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin-top: -10px;
+    margin-left: -10px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    border-top-color: #333;
+    animation: spinner .6s linear infinite;
+  }
+  div.dataTables_wrapper div.dataTables_processing{
+    border: 0px;
+    background: transparent;
+  }
+  table#user_certificate_list {width: 100% !important;}
+  .dataTables_wrapper .form-control{    margin: 0px !important;
+    padding: 5px 30px 5px 15px;}
+
+#add-user-title-modal .modal-footer ,#edit-user-title-modal .modal-footer{display:flex;}
+#add-user-certificate-modal .modal-footer ,#edit-user-certificate-modal .modal-footer{display:flex;}
+.action-button .clear-title-filter, .action-button .clear-certificate-title-filter , .action-button .clear-employment-type-filter{
+    margin-right: 13px;
+}
+li#user_list_table_previous, li#user_list_table_next {
+    background-color: #fff !important;
+    border: 1px solid #799b3e;
+    border-radius: 4px;
+}
+.paginate_button.page-item.previous.disabled a, .paginate_button.page-item.next.disabled a{
+    background-color: #fff;
+    border:1px solid #799B3E;
+}
+
+span.danger {
+    color: red;
+}
+#user_employment_type_list{width: 100% !important;}
+#user_employment_type_list_filter{display: none;}
+#user_payment_frequency_list{
+    width: 100% !important;
+}
+#user_payment_frequency_list_filter{display: none;}
+
+#user_timesheet_list{width: 100% !important;}
+#user_timesheet_list_filter{display: none;}
+.action-button .clear-timesheet-filter{
+    margin-right: 13px;
+}
+.action-button .clear-payment-frequency-filter{
+    margin-right: 13px;
+}
+#user_list_table tr th {
+    text-transform: uppercase;
+}

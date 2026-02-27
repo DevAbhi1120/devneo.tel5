@@ -1,0 +1,144 @@
+.theme-primary .sm-blue a:hover, .theme-primary .sm-blue a:active, .theme-primary .sm-blue a:focus,.theme-primary .sm-blue a.highlighted{
+    background-color: #799B3E !important;
+}
+.user a{color:#fff;background:#799B3E}.user a:hover{color:#fff;background:#95b75b}
+.user .disabled a{background:transparent;}.user .disabled a:hover{background:transparent;}
+#user_list_table a{color:#fff;background:#799B3E;border-color: #799B3E;}#user_list_table a:hover{color:#fff;background:#95b75b !important;border-color: #799B3E !important;}
+.user button.btn-close {position: absolute;right: 9px;color: #fff;}
+.theme-primary .paging_simple_numbers .pagination .paginate_button.active a{background:#799B3E !important;}
+.layout-top-nav .main-header .logo-box .logo:hover {background: transparent !important;}
+.user span.danger {color: red;}
+.theme-primary .wizard-content .wizard > .steps > ul > li.current{border: 2px solid #799B3E !important;background-color: #799B3E !important;}
+.theme-primary .wizard-content .wizard > .steps > ul > li.done{border-color: #799B3E;background-color: #799B3E;}
+.theme-primary .wizard-content .wizard > .actions > ul > li > a{background-color: #799B3E;}
+.wizard-content .wizard > .actions > ul > li.disabled > a[href="#previous"] {background-color: transparent;color: #234173;}
+.wizard-content .wizard > .actions > ul > li > a[href="#previous"] {color: #fff;}
+.user .btn-certificates {font-size: 12px;background: #000;font-weight: 700;}
+.user .btn-certificates:hover {background: #343333;}
+.theme-primary .btn-primary{background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;}
+.theme-primary .btn-primary:hover, .theme-primary .btn-primary:active, .theme-primary .btn-primary:focus, .theme-primary .btn-primary.active{
+    background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;
+}
+
+.content-header {
+    background: #616362;
+    border-radius: 10px;
+    position: relative;
+    padding: 10px 30px 0px;
+}
+
+.me-auto {
+    margin-right: auto !important;
+}
+.content-header .page-title {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 400;
+}
+
+
+.orgchart .content {
+    min-height: 0px !important;
+}
+
+.orgchart .node .title {    
+    background-color: rgb(121 155 62) !important;
+  
+}
+
+.theme-primary [type=radio]:checked + label:after {
+    border: 2px solid #799b3e !important;
+    background-color: #799b3e !important;
+    z-index: 0;
+}
+
+.orgchart .hierarchy::before {
+    border-top: 2px solid rgb(121 155 62) !important;
+}
+
+.orgchart .node .content {
+    border: 1px solid rgb(121 155 62) !important;
+}
+
+
+.orgchart>ul>li>ul li>.node::before {
+    background-color: rgb(121 155 62) !important;
+}
+
+.orgchart .node:not(:only-child)::after {
+    background-color: rgb(121 155 62) !important;;
+}
+
+#chart-container {
+  font-family: Arial;
+  height: 420px;
+  border: 2px dashed #aaa;
+  border-radius: 5px;
+  overflow: auto;
+  text-align: center;
+}
+.orgchart.edit-state .edge {
+  display: none;
+}
+
+#edit-panel {
+  margin: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid #aaa;
+}
+#edit-panel .btn-inputs {
+  width: 2rem;
+  padding: 0;
+  font-size: 1.5rem;
+}
+#edit-panel .btn-inputs {
+  vertical-align: sub;
+}
+#edit-panel.edit-parent-node .btn-inputs {
+  display: none;
+}
+#edit-panel.edit-state > :not(#chart-state-panel) {
+  display: none;
+}
+#edit-panel label {
+  font-weight: bold;
+}
+#edit-panel.edit-parent-node .selected-node-group .selected-node-content-group {
+  display: none;
+  white-space: pre-wrap;
+}
+#chart-state-panel,
+#selected-node,
+#btn-remove-input {
+  margin-right: 1rem;
+}
+#edit-panel button,
+#edit-panel input {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+}
+#edit-panel.edit-parent-node button:not(#btn-add-nodes) {
+  display: none;
+}
+#new-nodelist {
+  display: inline-block;
+  list-style: none;
+  margin-top: -0.5rem;
+  padding: 0;
+  vertical-align: text-top;
+}
+#new-nodelist > * {
+  padding-bottom: 4px;
+}
+.radio-panel input[type="radio"] {
+  height: 1.25rem;
+  width: 1.25rem;
+  vertical-align: text-bottom;
+}
+#btn-add-nodes {
+  margin-left: 20px;
+}
+
+.orgchart {
+  background: #fff;
+}

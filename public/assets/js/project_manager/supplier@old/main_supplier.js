@@ -1,0 +1,322 @@
+export const supplier = {
+
+    AddSupplierValidation:function(){
+        
+        $('#supplier_notes').wysihtml5();
+        
+        $("form[name='supplier']").validate({
+            ignore: "[contenteditable='true'].fr-element.fr-view",
+            rules: {
+                supplier_category: {
+                    required: true
+                 },
+                 supplier_name: {
+                    required: true,
+                 },
+                 supplier_email: {
+                    required: true,
+                    email:true
+                 },
+                 supplier_phone: {
+                    required: true,
+                    minlength:9,
+                    maxlength:9
+                 },
+                 supplier_address:{
+                    required:true
+                 },
+                 supplier_abn: {
+                    required: true,
+                    minlength:11,
+                    maxlength:11
+                 },
+                 supplier_bank_name: {
+                    required: true,
+                 },
+                 supplier_bsb_no: {
+                     required: true
+                 },
+                 supplier_account_number: {
+                     required: true
+                 },
+                 supplier_branch: {
+                     required: true
+                 },
+                 supplier_account_name: {
+                     required: true
+                 },
+                 supplier_bank_email: {
+                     email: true
+                 },
+                 payment_terms:{
+                    required:true
+                 }
+            },
+            messages: {
+                // supplier_phone: {
+                //     minlength: "Phone number should have a minimum of 9 digits",
+                //     maxlength: "Phone number should have a maximum of 9 digits"
+                // },
+                // supplier_abn:{
+                //     minlength: "Phone number should have a minimum of 11 digits",
+                //     maxlength: "Phone number should have a maximum of 11 digits"
+                // }
+                
+           },
+           
+            submitHandler: function(form) {
+                 var action = $("#supplier_frm").attr('action');
+                 $("#submit").prop('disabled',true);
+                 $.ajax({
+                     type: "POST",
+                     url: action,
+                     data: new FormData(form),
+                     contentType: false, 
+                     processData: false,
+                     success: function(response) {
+                         if (response.success == true) {
+                            supplier.SuccessMessage(response.message,response.url);
+                         }else if (response.success == false) {
+                             $("#submit").prop('disabled',false);
+                             supplier.ErrorMessage(response.message);
+                         }
+                     },error: function (err) {
+                         $("#submit").prop('disabled',false);
+                         if (err.status == 422) { // when status code is 422, it's a validation issue
+                             $.each(err.responseJSON.errors, function (i, error) {
+                                 var el = $(document).find('[name="'+i+'"]');
+                                 el.next('span').remove();
+                                 el.after($('<span class="text-danger error">'+error[0]+'</span>'));
+                             });
+                         }
+                     }
+                 });
+                 return false;
+             },
+        });	
+	
+	
+        $("form[name='edit_supplier']").validate({
+            ignore: "[contenteditable='true'].fr-element.fr-view",
+            rules: {
+                supplier_category: {
+                    required: true
+                 },
+                 supplier_name: {
+                    required: true,
+                 },
+                 supplier_email: {
+                    required: true,
+                    email:true
+                 },
+                 supplier_phone: {
+                    required: true,
+                    minlength:9,
+                    maxlength:9
+                 },
+                 supplier_address:{
+                    required:true
+                 },
+                 supplier_abn: {
+                    required: true,
+                    minlength:11,
+                    maxlength:11
+                 },
+                 supplier_bank_name: {
+                    required: true,
+                 },
+                 supplier_bsb_no: {
+                     required: true
+                 },
+                 supplier_account_number: {
+                     required: true
+                 },
+                 supplier_branch: {
+                     required: true
+                 },
+                 supplier_account_name: {
+                     required: true
+                 },
+                 supplier_bank_email: {
+                     email: true
+                 },
+                 payment_terms:{
+                    required:true
+                 }
+            },
+            messages: {
+                supplier_phone: {
+                    minlength: "Phone number consists of 9 digits",
+                    maxlength: "Phone number consists of 9 digits"
+                },
+                supplier_abn:{
+                    minlength: "ABN number consists of 11 digits",
+                    maxlength: "ABN number consists of 11 digits"
+                }
+                
+           },
+           
+            submitHandler: function(form) {
+                 var action = $("#edit_supplier_frm").attr('action');
+                 $("#submit").prop('disabled',true);
+                 $.ajax({
+                     type: "POST",
+                     url: action,
+                     data: new FormData(form),
+                     contentType: false, 
+                     processData: false,
+                     success: function(response) {
+                         if (response.success == true) {
+                            supplier.SuccessMessage(response.message,response.url);
+                         }else if (response.success == false) {
+                             $("#submit").prop('disabled',false);
+                             supplier.ErrorMessage(response.message);
+                         }
+                     },error: function (err) {
+                         $("#submit").prop('disabled',false);
+                         if (err.status == 422) { // when status code is 422, it's a validation issue
+                             $.each(err.responseJSON.errors, function (i, error) {
+                                 var el = $(document).find('[name="'+i+'"]');
+                                 el.next('span').remove();
+                                 el.after($('<span class="text-danger error">'+error[0]+'</span>'));
+                             });
+                         }
+                     }
+                 });
+                 return false;
+             },
+        });
+
+    },
+    SuccessMessage:function(message,url){
+        $.toast({
+           heading: '',
+           text: message,
+           position: 'top-right',
+           loaderBg: "#ff6849",
+           icon: "success",
+           hideAfter: 3500,
+           stack: 6,
+           afterHidden: function() {
+                window.location.href = url;
+            }
+        });
+    },
+    ErrorMessage:function(message){
+        $.toast({
+           heading: '',
+           text: message,
+           position: 'top-right',
+           loaderBg: "#bb2d3b",
+           icon: "error",
+           hideAfter: 3500,
+           stack: 6,
+        });
+    },
+    InitializeDatatable:function(){
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': jQuery('meta[name="csrf-token"]').attr('content')
+            }
+        });
+
+        let table       = "supplier_register";
+        table           = "#"+table;
+        let columns     = [{"mData": "supplier_name"},{"mData": "supplier_category"},{"mData": "supplier_email"},{"mData": "supplier_notes"},{"mData": "action"}];
+        var count       = $(table).data('count');
+        let action      =  $(table).data('action');
+        $(table).DataTable({
+            columnDefs: [
+                {
+                    targets: 4,
+                    orderable: false
+                },
+                {
+                    targets: ':not(.filters) :input',
+                    orderable: false
+                }
+            ],
+            orderCellsTop: true,
+            order: [[2, 'desc']],
+            processing: true,
+            pageLength: 20,
+            'language': {
+            'loadingRecords': '&nbsp;',
+            'processing': '<div class="ajaxspinner"></div>'
+            }, 
+            serverSide: true,
+            searching: true,
+            bLengthChange : false, 
+            ajax: {
+                url: action,
+                type: "post",
+                dataType: "json",
+            },
+            aoColumns: columns,
+            fixedHeader: false,
+            initComplete: function () {
+            var api = this.api();
+                // For each column
+                api
+                    .columns([0,1,2,3,4])
+                    .eq(0)
+                    .each(function (colIdx) {
+                        // Set the header cell to contain the input element
+                        var cell = $(table).find('.filters th').eq(
+                            $(api.column(colIdx).header()).index()
+                        );
+                       
+                        var title       = $(cell).text();
+                        $(cell).html('<input type="text" id="receipt_'+colIdx+'" class="form-control filter-input search-flatpickr" placeholder="Search ' + title + '" />');
+                        
+                       
+
+                        // On every keypress in this input
+                        $(table).find(
+                            '#receipt_'+colIdx,
+                            $('.filters th').eq($(api.column(colIdx).header()).index())
+                            )
+                            .off('keyup change')
+                            .on('keyup change', function (e) {
+                            e.stopPropagation();
+                            // Get the search value
+                            $(this).attr('title', $(this).val());
+                            //console.log('val',$(this).val());
+                            var regexr = '{filter_search}';
+                            var cursorPosition = this.selectionStart;
+                            // Search the column for that value
+                            api
+                                .column(colIdx)
+                                .search(
+                                    this.value != '' ?
+                                    this.value :
+                                    '',
+                                    this.value != '',
+                                    this.value == ''
+                                )
+                                .draw();
+                                if (this.value.length > 0) {
+                                    $('.clear-code-category-filter').show(); 
+                                }else{
+                                    $('.clear-code-category-filter').hide(); 
+                                } 
+                            });
+
+            
+                    });
+            
+                },
+            });
+           
+           $(table).tooltip({
+              selector: '[data-toggle=tooltip]'
+           });
+    },   
+}
+
+$(document).ready(function() {
+    $('#supplier_account_name').on('keyup', function() 
+    {
+        $(this).val($(this).val().replace(/[^a-zA-Z\s]/g, ''));
+    });
+});

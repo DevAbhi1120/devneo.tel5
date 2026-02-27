@@ -1,0 +1,31 @@
+.content-header {
+    background: #769a33 !important;
+    height: 62px;
+    margin: 10px auto 0;
+    border-radius: 10px;
+}
+.content-wrapper {
+    padding-top: 15px;
+}
+
+.content-header .page-title {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 400;
+}
+span.pending {
+    padding: 10px;
+    background: #616362;
+    border-radius: 5px;
+    color: #fff;
+}
+.theme-primary .btn-primary {
+    background-color: #799B3E !important;
+    color: #fff !important;
+    border-color: #799B3E !important;
+}
+.theme-primary .btn-primary:hover, .theme-primary .btn-primary:active, .theme-primary .btn-primary:focus, .theme-primary .btn-primary.active {
+    background-color: #799B3E !important;
+    color: #fff !important;
+    border-color: #799B3E !important;
+}

@@ -1,0 +1,70 @@
+.content-header {
+    background: #769a33 !important;
+    height: 62px;
+    margin: 10px auto 0;
+    border-radius: 10px;
+}
+.content-wrapper {
+    padding-top: 15px;
+}
+
+.content-header .page-title {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 400;
+}
+span.pending {
+    padding: 10px;
+    background: #616362;
+    border-radius: 5px;
+    color: #fff;
+}
+.dash-card{
+    height:100px !important;
+    width: 200px;
+}
+
+.dash-card > i {
+    font-size: 3.5rem;
+}
+
+.asset .dropify-wrapper .dropify-message p {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 500;
+    font-size: 18px;
+}
+.asset .dropify-wrapper{
+    border: 1px solid #86a4c3;
+    width: 100% !important;
+}
+
+span.danger {color: red;}
+
+.asset span.text-danger.error {
+    font-weight: 500;
+}
+
+label.error {
+    color: #ff562f;
+    font-weight: 500;
+}
+
+.theme-primary .btn-primary {
+    background-color: #799B3E !important;
+    border-color: #799B3E !important;
+}
+
+.theme-primary .btn-primary:hover {
+    background-color: #799B3E !important;
+    border-color: #799B3E !important;
+}
+
+.content-header {
+    background-color: #616362 !important;
+}
+
+.theme-primary .sm-blue a:hover,.theme-primary .sm-blue a:active,.theme-primary .sm-blue a:focus  {
+    background: #799B3E !important;
+}
+

@@ -1,0 +1,15 @@
+.main-header .logo .logo-lg .light-logo .logo_heading{font-size: 28px;font-weight: 500;}
+body a:hover ,body a:active,body a:focus,body a.highlighted {background-color: #799B3E !important;color:#fff !important;}
+.theme-primary .btn-primary{background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;}
+.theme-primary .btn-primary:hover, .theme-primary .btn-primary:active, .theme-primary .btn-primary:focus, .theme-primary .btn-primary.active{
+    background-color: #799B3E !important;color:#fff !important;border-color: #799B3E !important;
+}
+.layout-top-nav .main-header .logo-box .logo:hover {
+    background: transparent !important;
+}
+.theme-primary .btn-success{height: 100px;width: 100%;}
+.btn-app {padding: 14px 10px;}
+.btn-app > i{ font-size: 3.5rem;}
+.btn-app > p {font-size: 12px;margin-top: 8px;}
+.box-body{padding: 5px;}
+.box{margin-bottom: 0px;}
